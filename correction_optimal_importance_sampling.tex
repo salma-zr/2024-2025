@@ -1,0 +1,1327 @@
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% PACKAGES
+% =============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{bbm}
+\usepackage{enumitem}
+\usepackage{geometry}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{xcolor}
+
+\geometry{margin=2.5cm}
+
+% =============================================================================
+% THÉORÈMES ET ENVIRONNEMENTS
+% =============================================================================
+\theoremstyle{definition}
+\newtheorem{definition}{Définition}[section]
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{theorem}[definition]{Théorème}
+\newtheorem{lemma}[definition]{Lemme}
+\newtheorem{corollary}[definition]{Corollaire}
+\newtheorem{remark}[definition]{Remarque}
+
+% =============================================================================
+% COMMANDES PERSONNALISÉES
+% =============================================================================
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Pro}{\mathbb{P}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\A}{\mathcal{A}}
+\newcommand{\T}{\mathcal{T}}
+
+\newcommand{\dPr}{\,\mathrm{d}\Pro}
+\newcommand{\dQ}{\,\mathrm{d}\Q}
+
+% Boîtes colorées
+\tcbuselibrary{theorems,skins,breakable}
+
+\newtcolorbox{analysebox}[1][]{
+  colback=blue!5!white,
+  colframe=blue!75!black,
+  fonttitle=\bfseries,
+  title=#1,
+  breakable
+}
+
+\newtcolorbox{outilsbox}[1][]{
+  colback=green!5!white,
+  colframe=green!50!black,
+  fonttitle=\bfseries,
+  title=#1,
+  breakable
+}
+
+\newtcolorbox{resolutionbox}[1][]{
+  colback=orange!5!white,
+  colframe=orange!75!black,
+  fonttitle=\bfseries,
+  title=#1,
+  breakable
+}
+
+\newtcolorbox{conclusionbox}[1][]{
+  colback=purple!5!white,
+  colframe=purple!75!black,
+  fonttitle=\bfseries,
+  title=#1,
+  breakable
+}
+
+\newtcolorbox{fichebox}[1][]{
+  colback=red!5!white,
+  colframe=red!75!black,
+  fonttitle=\bfseries,
+  title=#1,
+  breakable
+}
+
+% =============================================================================
+% EN-TÊTE
+% =============================================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textsc{M2 Probabilités et Finance}}
+\fancyhead[R]{\textsc{Optimal Importance Sampling}}
+\fancyfoot[C]{\thepage}
+
+% =============================================================================
+% TITRE
+% =============================================================================
+\title{\textbf{Correction Détaillée} \\ 
+\Large Optimal Importance Sampling \\
+\normalsize (Examen 2024-2025)}
+\author{Master 2 -- Probabilités et Finance \\
+Sorbonne Université et École Polytechnique \\
+\textit{Convexity, Optimization and Stochastic Control}}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+% RAPPEL DE L'ÉNONCÉ
+% =============================================================================
+\section*{Rappel de l'Énoncé et Notations}
+\addcontentsline{toc}{section}{Rappel de l'Énoncé et Notations}
+
+Soit $(\Omega, \A, \Pro)$ un espace de probabilité supportant un mouvement brownien unidimensionnel $W$. On note $\F = (\F_t)_{t \in [0,T]}$ la filtration naturelle complétée induite par $W$, où $T > 0$.
+
+Pour $(t,x) \in [0,T] \times \R$, on définit $X^{t,x} = (X^{t,x}_s)_{s \in [t,T]}$ comme la solution de :
+\begin{equation}
+X^{t,x}_s = x + \int_t^s \sigma(X^{t,x}_r) \, dW_r, \quad s \in [t,T],
+\end{equation}
+où $\sigma$ est Lipschitzienne et satisfait $\inf_{x \in \R} \sigma(x) =: \underline{\sigma} > 0$.
+
+On considère le problème d'échantillonnage préférentiel optimal pour le calcul Monte-Carlo de :
+\begin{equation}
+m(t,x) := \E[g(X^{t,x}_T)], \quad (t,x) \in [0,T] \times \R,
+\end{equation}
+où $g$ est continue et bornée.
+
+On introduit une famille de processus de densité $\{H^{t,x,\nu} : \nu \in \A\}$ définie par :
+\begin{equation}
+H^{t,x,\nu}_s := 1 + \int_t^s \frac{\nu_r}{\sigma(X^{t,x}_r)} H^{t,x,\nu}_r \, dW_r, \quad s \in [t,T],
+\end{equation}
+où $\A$ est l'ensemble des processus progressivement mesurables $\nu$ à valeurs dans $[-M, M]$, pour une constante $M > 0$.
+
+On observe alors que :
+\begin{equation}\label{eq:m_representation}
+m(t,x) = \E^\nu\left[\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right],
+\end{equation}
+où $\E^\nu$ désigne l'espérance sous la mesure de probabilité $\Pro^\nu$ définie par :
+\begin{equation}
+\frac{d\Pro^\nu}{d\Pro} = H^{t,x,\nu}_T.
+\end{equation}
+
+On cherche $\hat{\nu} \in \A$ tel que :
+\begin{equation}\label{eq:variance_minimization}
+\Var^{\hat{\nu}}\left(\frac{g(X^{t,x}_T)}{H^{t,x,\hat{\nu}}_T}\right) = \inf_{\nu \in \A} \Var^\nu\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right) =: w(t,x).
+\end{equation}
+
+\newpage
+
+% =============================================================================
+% QUESTION 1
+% =============================================================================
+\section{Question 1 : Équivalence des mesures et représentation}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} Cette question porte sur le \textbf{changement de mesure de probabilité} via le théorème de Girsanov. On doit montrer que $\Pro^\nu$ est une mesure de probabilité équivalente à $\Pro$ et que la formule de représentation \eqref{eq:m_representation} est valide.
+
+\textbf{Objets mathématiques :}
+\begin{itemize}
+    \item Le processus de densité $H^{t,x,\nu}$ solution d'une EDS linéaire
+    \item La mesure $\Pro^\nu$ définie par changement de densité
+    \item L'équivalence de mesures de probabilité
+\end{itemize}
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Définitions :}
+\begin{itemize}
+    \item \textbf{Chapitre 6 -- Définition (Martingale locale) :} Un processus adapté $M$ est une martingale locale si pour toute suite de temps d'arrêt $(T_n)$ croissante vers l'infini, $(M_{t \wedge T_n})$ est une martingale.
+    \item \textbf{Chapitre 6 -- Définition (Équivalence de mesures) :} Deux mesures $\Pro$ et $\Q$ sont équivalentes ($\Pro \sim \Q$) si elles ont les mêmes ensembles négligeables.
+\end{itemize}
+
+\textbf{Propositions / Théorèmes :}
+\begin{itemize}
+    \item \textbf{Chapitre 6 -- Exponentielle de Doléans-Dade :} Si $M$ est une martingale locale continue, alors $\mathcal{E}(M)_t := \exp\left(M_t - \frac{1}{2}\langle M \rangle_t\right)$ est une martingale locale positive.
+    \item \textbf{Théorème de Girsanov :} Si $H_T = \mathcal{E}(M)_T$ où $M_t = \int_0^t \theta_s \, dW_s$ avec $\E[H_T] = 1$, alors $\Pro^\nu$ définie par $\frac{d\Pro^\nu}{d\Pro} = H_T$ est une probabilité équivalente à $\Pro$.
+    \item \textbf{Critère de Novikov :} Si $\E\left[\exp\left(\frac{1}{2}\int_0^T \theta_s^2 \, ds\right)\right] < \infty$, alors $\mathcal{E}(M)$ est une vraie martingale.
+\end{itemize}
+
+\textbf{Hypothèses requises :}
+\begin{itemize}
+    \item $\nu$ progressivement mesurable, borné par $M$
+    \item $\sigma$ minoré par $\underline{\sigma} > 0$
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Identification de $H^{t,x,\nu}$ comme exponentielle de Doléans-Dade}
+
+Le processus $H^{t,x,\nu}$ satisfait l'EDS :
+\[
+dH^{t,x,\nu}_s = \frac{\nu_s}{\sigma(X^{t,x}_s)} H^{t,x,\nu}_s \, dW_s, \quad H^{t,x,\nu}_t = 1.
+\]
+
+C'est une EDS linéaire homogène. Par la formule d'Itô appliquée à $\ln(H^{t,x,\nu}_s)$ (en supposant $H^{t,x,\nu}_s > 0$), on obtient :
+\[
+d\ln(H^{t,x,\nu}_s) = \frac{1}{H^{t,x,\nu}_s} dH^{t,x,\nu}_s - \frac{1}{2} \frac{1}{(H^{t,x,\nu}_s)^2} d\langle H^{t,x,\nu} \rangle_s.
+\]
+
+Or $d\langle H^{t,x,\nu} \rangle_s = \left(\frac{\nu_s}{\sigma(X^{t,x}_s)}\right)^2 (H^{t,x,\nu}_s)^2 \, ds$, donc :
+\[
+d\ln(H^{t,x,\nu}_s) = \frac{\nu_s}{\sigma(X^{t,x}_s)} \, dW_s - \frac{1}{2} \left(\frac{\nu_s}{\sigma(X^{t,x}_s)}\right)^2 ds.
+\]
+
+En intégrant de $t$ à $s$ :
+\[
+\ln(H^{t,x,\nu}_s) = \int_t^s \frac{\nu_r}{\sigma(X^{t,x}_r)} \, dW_r - \frac{1}{2} \int_t^s \left(\frac{\nu_r}{\sigma(X^{t,x}_r)}\right)^2 dr.
+\]
+
+Donc :
+\begin{equation}\label{eq:H_exponential}
+H^{t,x,\nu}_s = \exp\left(\int_t^s \frac{\nu_r}{\sigma(X^{t,x}_r)} \, dW_r - \frac{1}{2} \int_t^s \left(\frac{\nu_r}{\sigma(X^{t,x}_r)}\right)^2 dr\right) = \mathcal{E}(M)_{s-t},
+\end{equation}
+où $M_u = \int_t^{t+u} \frac{\nu_r}{\sigma(X^{t,x}_r)} \, dW_r$.
+
+\textbf{Étape 2 : $H^{t,x,\nu}$ est une vraie martingale (critère de Novikov)}
+
+Posons $\theta_s := \frac{\nu_s}{\sigma(X^{t,x}_s)}$. Par hypothèse :
+\begin{itemize}
+    \item $|\nu_s| \leq M$ pour tout $s$
+    \item $\sigma(x) \geq \underline{\sigma} > 0$ pour tout $x$
+\end{itemize}
+
+Donc $|\theta_s| \leq \frac{M}{\underline{\sigma}}$ pour tout $s \in [t,T]$.
+
+Vérifions le \textbf{critère de Novikov} :
+\[
+\E\left[\exp\left(\frac{1}{2} \int_t^T \theta_s^2 \, ds\right)\right] \leq \E\left[\exp\left(\frac{1}{2} \cdot \frac{M^2}{\underline{\sigma}^2} \cdot (T-t)\right)\right] = \exp\left(\frac{M^2(T-t)}{2\underline{\sigma}^2}\right) < \infty.
+\]
+
+Par le \textbf{critère de Novikov} (Chapitre 6), l'exponentielle de Doléans-Dade $H^{t,x,\nu}$ est une \textbf{vraie martingale} (et pas seulement une martingale locale).
+
+\textbf{Étape 3 : $\Pro^\nu$ est une probabilité équivalente à $\Pro$}
+
+Puisque $H^{t,x,\nu}$ est une martingale positive avec $H^{t,x,\nu}_t = 1$, on a :
+\[
+\E[H^{t,x,\nu}_T] = H^{t,x,\nu}_t = 1.
+\]
+
+De plus, $H^{t,x,\nu}_T > 0$ $\Pro$-p.s. (car c'est une exponentielle).
+
+Donc $\Pro^\nu$ définie par $\frac{d\Pro^\nu}{d\Pro} = H^{t,x,\nu}_T$ est :
+\begin{itemize}
+    \item Une mesure de probabilité (car $\E[H^{t,x,\nu}_T] = 1$ et $H^{t,x,\nu}_T \geq 0$)
+    \item Équivalente à $\Pro$ (car $H^{t,x,\nu}_T > 0$ $\Pro$-p.s.)
+\end{itemize}
+
+\textbf{Étape 4 : Démonstration de la formule (6)}
+
+Par définition du changement de mesure, pour toute variable aléatoire $\F_T$-mesurable bornée $Z$ :
+\[
+\E^\nu[Z] = \E\left[Z \cdot H^{t,x,\nu}_T\right].
+\]
+
+Appliquons ceci à $Z = \frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}$ :
+\[
+\E^\nu\left[\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right] = \E\left[\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T} \cdot H^{t,x,\nu}_T\right] = \E[g(X^{t,x}_T)] = m(t,x).
+\]
+
+Cette égalité est valide car :
+\begin{itemize}
+    \item $g$ est bornée, donc $g(X^{t,x}_T)$ est bornée
+    \item $H^{t,x,\nu}_T > 0$ $\Pro$-p.s.
+    \item L'intégrabilité est assurée
+\end{itemize}
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\textbf{$\Pro^\nu$ est une probabilité équivalente à $\Pro$} car :
+\begin{enumerate}
+    \item $H^{t,x,\nu}$ est l'exponentielle de Doléans-Dade d'une intégrale stochastique à intégrande borné
+    \item Le critère de Novikov est satisfait, donc $H^{t,x,\nu}$ est une vraie martingale
+    \item $\E[H^{t,x,\nu}_T] = 1$ et $H^{t,x,\nu}_T > 0$ $\Pro$-p.s.
+\end{enumerate}
+
+\textbf{La formule (6) est valide} pour tout $\nu \in \A$ par la formule de changement de mesure.
+\end{conclusionbox}
+
+\newpage
+
+% =============================================================================
+% QUESTION 2
+% =============================================================================
+\section{Question 2 : Reformulation du problème de variance}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} Cette question établit le lien entre la minimisation de la variance et la minimisation du second moment. C'est une \textbf{reformulation du problème d'optimisation}.
+
+\textbf{Objets mathématiques :}
+\begin{itemize}
+    \item La variance $\Var^\nu$
+    \item Le second moment $\E^\nu[(Y)^2]$
+    \item La relation $\Var(Y) = \E[Y^2] - \E[Y]^2$
+\end{itemize}
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Définitions :}
+\begin{itemize}
+    \item \textbf{Variance :} $\Var(Y) = \E[Y^2] - \E[Y]^2$
+\end{itemize}
+
+\textbf{Propositions :}
+\begin{itemize}
+    \item \textbf{Formule de la variance :} Pour toute variable aléatoire $Y$ de carré intégrable, $\Var(Y) = \E[Y^2] - \E[Y]^2$.
+    \item \textbf{Question 1 :} Pour tout $\nu \in \A$, $\E^\nu\left[\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right] = m(t,x)$.
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Expression de la variance}
+
+Pour $\nu \in \A$, notons $Y_\nu := \frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}$.
+
+Par la formule de la variance :
+\[
+\Var^\nu(Y_\nu) = \E^\nu[Y_\nu^2] - (\E^\nu[Y_\nu])^2.
+\]
+
+\textbf{Étape 2 : Utilisation du résultat de la Question 1}
+
+D'après la Question 1, pour tout $\nu \in \A$ :
+\[
+\E^\nu[Y_\nu] = \E^\nu\left[\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right] = m(t,x).
+\]
+
+Cette valeur \textbf{ne dépend pas de $\nu$}.
+
+\textbf{Étape 3 : Reformulation de la variance}
+
+Donc :
+\[
+\Var^\nu(Y_\nu) = \E^\nu\left[\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right)^2\right] - m(t,x)^2.
+\]
+
+\textbf{Étape 4 : Minimisation de la variance}
+
+Puisque $m(t,x)^2$ ne dépend pas de $\nu$, minimiser la variance revient à minimiser le second moment :
+\begin{align*}
+w(t,x) &= \inf_{\nu \in \A} \Var^\nu(Y_\nu) \\
+&= \inf_{\nu \in \A} \left\{ \E^\nu\left[\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right)^2\right] - m(t,x)^2 \right\} \\
+&= \inf_{\nu \in \A} \E^\nu\left[\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right)^2\right] - m(t,x)^2 \\
+&= v(t,x) - m(t,x)^2.
+\end{align*}
+
+où $v(t,x) := \inf_{\nu \in \A} \E^\nu\left[\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right)^2\right]$.
+
+\textbf{Étape 5 : Relation (8)}
+
+On en déduit immédiatement :
+\[
+v(t,x) = w(t,x) + m(t,x)^2.
+\]
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\begin{enumerate}
+    \item \textbf{Équivalence des problèmes :} Minimiser la variance $w(t,x)$ revient à minimiser $v(t,x)$ car le terme $m(t,x)^2$ est constant en $\nu$.
+    
+    \item \textbf{Relation (8) :} 
+    \[
+    \boxed{v(t,x) = w(t,x) + m(t,x)^2}
+    \]
+\end{enumerate}
+
+\textit{Remarque :} Cette reformulation est fondamentale car elle permet de traiter un problème de minimisation de variance comme un problème de contrôle stochastique standard avec fonction coût $g(X^{t,x}_T)^2/H^{t,x,\nu}_T$.
+\end{conclusionbox}
+
+\newpage
+
+% =============================================================================
+% QUESTION 3
+% =============================================================================
+\section{Question 3 : Changement de mesure dans la fonctionnelle coût}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On cherche à exprimer $J(t,x;\nu) = \E^\nu\left[\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right)^2\right]$ comme une espérance sous la mesure $\Pro$ (et non $\Pro^\nu$).
+
+\textbf{Objets mathématiques :}
+\begin{itemize}
+    \item La fonctionnelle coût $J(t,x;\nu)$
+    \item Le changement de mesure $\Pro^\nu \to \Pro$
+\end{itemize}
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Propositions :}
+\begin{itemize}
+    \item \textbf{Chapitre 6 -- Formule de changement de mesure :} Si $\frac{d\Pro^\nu}{d\Pro} = Z$, alors pour toute variable $Y$ intégrable sous $\Pro^\nu$ :
+    \[
+    \E^\nu[Y] = \E[Y \cdot Z].
+    \]
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+Par définition du changement de mesure avec $\frac{d\Pro^\nu}{d\Pro} = H^{t,x,\nu}_T$ :
+
+\begin{align*}
+J(t,x;\nu) &= \E^\nu\left[\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right)^2\right] \\
+&= \E\left[\left(\frac{g(X^{t,x}_T)}{H^{t,x,\nu}_T}\right)^2 \cdot H^{t,x,\nu}_T\right] \quad \text{(formule de changement de mesure)} \\
+&= \E\left[\frac{g(X^{t,x}_T)^2}{(H^{t,x,\nu}_T)^2} \cdot H^{t,x,\nu}_T\right] \\
+&= \E\left[\frac{g(X^{t,x}_T)^2}{H^{t,x,\nu}_T}\right].
+\end{align*}
+
+\textbf{Justification de l'intégrabilité :}
+\begin{itemize}
+    \item $g$ est bornée, donc $g(X^{t,x}_T)^2 \leq \|g\|_\infty^2$
+    \item $H^{t,x,\nu}_T > 0$ $\Pro$-p.s.
+    \item Il faut vérifier que $\E\left[\frac{1}{H^{t,x,\nu}_T}\right] < \infty$
+\end{itemize}
+
+Pour cette dernière condition, on utilise que $H^{t,x,\nu}$ satisfait des bornes uniformes grâce à la bornitude de $\nu/\sigma$. Plus précisément, puisque $|\nu_s/\sigma(X^{t,x}_s)| \leq M/\underline{\sigma}$, on peut montrer que $1/H^{t,x,\nu}_T$ a des moments bornés.
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\[
+\boxed{J(t,x;\nu) = \E\left[\frac{g(X^{t,x}_T)^2}{H^{t,x,\nu}_T}\right]}
+\]
+
+Cette formule est fondamentale car elle exprime le coût sous la mesure de référence $\Pro$, ce qui facilite l'application du principe de programmation dynamique.
+\end{conclusionbox}
+
+\newpage
+
+% =============================================================================
+% QUESTION 4
+% =============================================================================
+\section{Question 4 : Principe de Programmation Dynamique}
+
+Cette question établit le \textbf{Principe de Programmation Dynamique (DPP)} pour le problème de contrôle.
+
+\subsection{Question 4(a) : Stabilité de l'ensemble des contrôles}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On doit montrer que la concaténation de deux contrôles admissibles reste un contrôle admissible. C'est une propriété de \textbf{stabilité} de l'ensemble $\A$.
+
+\textbf{Objets mathématiques :}
+\begin{itemize}
+    \item Contrôles $\nu^1, \nu^2 \in \A$
+    \item Temps d'arrêt $\tau \in \T_{[t,T]}$
+    \item Contrôle concaténé $\nu := \nu^1 \mathbbm{1}_{[t,\tau)} + \nu^2 \mathbbm{1}_{[\tau,T]}$
+\end{itemize}
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Définitions :}
+\begin{itemize}
+    \item \textbf{Chapitre 7 -- Définition (Processus progressivement mesurable) :} Un processus $\nu$ est progressivement mesurable si pour tout $s \geq 0$, la restriction $\nu|_{[0,s] \times \Omega}$ est $\mathcal{B}([0,s]) \otimes \F_s$-mesurable.
+    \item \textbf{Chapitre 7 -- Définition (Contrôle admissible) :} $\nu \in \A$ si $\nu$ est progressivement mesurable et $\nu_s \in [-M, M]$ pour tout $s$.
+\end{itemize}
+
+\textbf{Propriétés :}
+\begin{itemize}
+    \item Un temps d'arrêt $\tau$ est tel que $\{\tau \leq s\} \in \F_s$ pour tout $s$.
+    \item $\mathbbm{1}_{[t,\tau)}(s) = \mathbbm{1}_{s < \tau} = \mathbbm{1}_{\tau > s}$ est $\F_s$-mesurable car $\{\tau > s\} = \{\tau \leq s\}^c \in \F_s$.
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Mesurabilité progressive de $\nu$}
+
+Soit $s \in [t,T]$. On doit montrer que la restriction de $(r, \omega) \mapsto \nu_r(\omega)$ à $[t,s] \times \Omega$ est $\mathcal{B}([t,s]) \otimes \F_s$-mesurable.
+
+On a :
+\[
+\nu_r(\omega) = \nu^1_r(\omega) \mathbbm{1}_{r < \tau(\omega)} + \nu^2_r(\omega) \mathbbm{1}_{r \geq \tau(\omega)}.
+\]
+
+\begin{itemize}
+    \item $\nu^1$ et $\nu^2$ sont progressivement mesurables par hypothèse.
+    \item Pour $r \leq s$, l'ensemble $\{(r, \omega) : r < \tau(\omega)\}$ est dans $\mathcal{B}([t,s]) \otimes \F_s$ car :
+    \[
+    \{(r, \omega) : r < \tau(\omega)\} = \bigcup_{q \in \mathbb{Q} \cap [t,s]} \{(r, \omega) : r < q\} \cap \{(r, \omega) : \tau(\omega) > q\}
+    \]
+    où $\{r < q\} \in \mathcal{B}([t,s])$ et $\{\tau > q\} \in \F_q \subseteq \F_s$.
+\end{itemize}
+
+Donc $\nu$ est progressivement mesurable.
+
+\textbf{Étape 2 : Bornitude de $\nu$}
+
+Pour tout $r \in [t,T]$ et $\omega \in \Omega$ :
+\begin{itemize}
+    \item Si $r < \tau(\omega)$ : $\nu_r(\omega) = \nu^1_r(\omega) \in [-M, M]$
+    \item Si $r \geq \tau(\omega)$ : $\nu_r(\omega) = \nu^2_r(\omega) \in [-M, M]$
+\end{itemize}
+
+Dans tous les cas, $\nu_r(\omega) \in [-M, M]$.
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+Le contrôle $\nu := \nu^1 \mathbbm{1}_{[t,\tau)} + \nu^2 \mathbbm{1}_{[\tau,T]}$ est :
+\begin{enumerate}
+    \item Progressivement mesurable (car combinaison de processus prog. mes. et d'indicatrices de temps d'arrêt)
+    \item À valeurs dans $[-M, M]$
+\end{enumerate}
+
+\textbf{Donc $\nu \in \A$.}
+\end{conclusionbox}
+
+\subsection{Question 4(b) : Formule de décomposition}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On établit une \textbf{formule de décomposition} de la fonctionnelle coût qui relie les différentes parties du contrôle sur $[t,\tau)$ et $[\tau, T]$.
+
+\textbf{Objets mathématiques :}
+\begin{itemize}
+    \item Propriété de flux de $X^{t,x}$ : $X^{t,x}_s = X^{\tau, X^{t,x}_\tau}_s$ pour $s \geq \tau$
+    \item Propriété de multiplicativité de $H$
+    \item Espérance conditionnelle
+\end{itemize}
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Propositions :}
+\begin{itemize}
+    \item \textbf{Chapitre 6 -- Propriété de flux :} Pour $s \geq \tau$, on a $X^{t,x}_s = X^{\tau, X^{t,x}_\tau}_s$ $\Pro$-p.s.
+    \item \textbf{Chapitre 6 -- Propriété de Markov :} $X^{t,x}$ est un processus de Markov par rapport à $\F$.
+    \item \textbf{Chapitre 6 -- Propriété de Markov forte :} Cette propriété s'étend aux temps d'arrêt.
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Propriété de flux pour $X$}
+
+Pour $s \geq \tau$, par la propriété de flux des solutions d'EDS (Chapitre 6) :
+\[
+X^{t,x}_s = X^{\tau, X^{t,x}_\tau}_s.
+\]
+
+\textbf{Étape 2 : Décomposition de $H^{t,x,\nu}$}
+
+Pour le contrôle $\nu = \nu^1 \mathbbm{1}_{[t,\tau)} + \nu^2 \mathbbm{1}_{[\tau,T]}$, on a pour $s \geq \tau$ :
+
+\begin{align*}
+H^{t,x,\nu}_s &= 1 + \int_t^s \frac{\nu_r}{\sigma(X^{t,x}_r)} H^{t,x,\nu}_r \, dW_r \\
+&= 1 + \int_t^\tau \frac{\nu^1_r}{\sigma(X^{t,x}_r)} H^{t,x,\nu}_r \, dW_r + \int_\tau^s \frac{\nu^2_r}{\sigma(X^{t,x}_r)} H^{t,x,\nu}_r \, dW_r.
+\end{align*}
+
+Notons que $H^{t,x,\nu^1}_\tau = H^{t,x,\nu}_\tau$ car sur $[t,\tau)$, $\nu = \nu^1$.
+
+Pour $s \geq \tau$, posons $\tilde{H}_s := H^{t,x,\nu}_s / H^{t,x,\nu}_\tau$. Alors $\tilde{H}$ satisfait :
+\[
+\tilde{H}_s = 1 + \int_\tau^s \frac{\nu^2_r}{\sigma(X^{t,x}_r)} \tilde{H}_r \, dW_r.
+\]
+
+Par unicité de l'EDS et la propriété de flux :
+\[
+\tilde{H}_s = H^{\tau, X^{t,x}_\tau, \nu^2}_s.
+\]
+
+Donc :
+\begin{equation}\label{eq:H_decomposition}
+H^{t,x,\nu}_T = H^{t,x,\nu^1}_\tau \cdot H^{\tau, X^{t,x}_\tau, \nu^2}_T.
+\end{equation}
+
+\textbf{Étape 3 : Application à $J(t,x;\nu)$}
+
+D'après la Question 3 :
+\[
+J(t,x;\nu) = \E\left[\frac{g(X^{t,x}_T)^2}{H^{t,x,\nu}_T}\right].
+\]
+
+En utilisant \eqref{eq:H_decomposition} et la propriété de flux :
+\begin{align*}
+J(t,x;\nu) &= \E\left[\frac{g(X^{t,x}_T)^2}{H^{t,x,\nu^1}_\tau \cdot H^{\tau, X^{t,x}_\tau, \nu^2}_T}\right] \\
+&= \E\left[\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{t,x,\nu^1}_\tau \cdot H^{\tau, X^{t,x}_\tau, \nu^2}_T}\right] \quad \text{(propriété de flux)}.
+\end{align*}
+
+\textbf{Étape 4 : Conditionnement}
+
+Par la formule de l'espérance itérée :
+\[
+J(t,x;\nu) = \E\left[\E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{t,x,\nu^1}_\tau \cdot H^{\tau, X^{t,x}_\tau, \nu^2}_T} \right| \F_\tau\right]\right].
+\]
+
+Conditionnellement à $\F_\tau$, le terme $H^{t,x,\nu^1}_\tau$ est mesurable, donc :
+\[
+J(t,x;\nu) = \E\left[\frac{1}{H^{t,x,\nu^1}_\tau} \E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \nu^2}_T} \right| \F_\tau\right]\right].
+\]
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\[
+\boxed{J(t,x;\nu) = \E\left[\E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \nu^2}_T} \right| \F_\tau\right] \frac{1}{H^{t,x,\nu^1}_\tau}\right]}
+\]
+
+Cette formule exprime le coût total comme l'espérance d'un coût futur (conditionnel à $\F_\tau$) pondéré par l'inverse du processus de densité jusqu'au temps $\tau$.
+\end{conclusionbox}
+
+\subsection{Question 4(c) : Inégalité DPP (borne inférieure)}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On établit une \textbf{inégalité} du principe de programmation dynamique : la fonction valeur au temps $t$ est minorée par l'infimum sur les contrôles de l'espérance de la fonction valeur au temps $\tau$.
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Chapitre 7 -- Principe de Programmation Dynamique :}
+La fonction valeur satisfait (formellement) :
+\[
+v(t,x) = \inf_{\nu \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu}_\tau}\right].
+\]
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+D'après la Question 4(b) :
+\[
+J(t,x;\nu) = \E\left[\E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \nu^2}_T} \right| \F_\tau\right] \frac{1}{H^{t,x,\nu^1}_\tau}\right].
+\]
+
+\textbf{Étape 1 : Minoration de l'espérance conditionnelle}
+
+Par définition de la fonction valeur et en utilisant que $\nu^2$ peut être choisi librement dans $\A$ :
+\[
+\E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \nu^2}_T} \right| \F_\tau\right] \geq \inf_{\tilde{\nu} \in \A} \E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \tilde{\nu}}_T} \right| \F_\tau\right].
+\]
+
+\textbf{Étape 2 : Identification avec $v(\tau, X^{t,x}_\tau)$}
+
+Par la propriété de Markov (Chapitre 6), conditionnellement à $\F_\tau$, le processus $(X^{\tau, X^{t,x}_\tau}_s)_{s \geq \tau}$ ne dépend de $\F_\tau$ qu'à travers $X^{t,x}_\tau$. Donc :
+\[
+\inf_{\tilde{\nu} \in \A} \E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \tilde{\nu}}_T} \right| \F_\tau\right] = v(\tau, X^{t,x}_\tau) \quad \text{(formellement)}.
+\]
+
+\textbf{Étape 3 : Minoration de $J(t,x;\nu)$}
+
+Donc :
+\[
+J(t,x;\nu) \geq \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu^1}_\tau}\right].
+\]
+
+\textbf{Étape 4 : Passage à l'infimum}
+
+En prenant l'infimum sur $\nu \in \A$ (ce qui revient à prendre l'infimum sur $\nu^1$) :
+\[
+v(t,x) = \inf_{\nu \in \A} J(t,x;\nu) \geq \inf_{\nu^1 \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu^1}_\tau}\right] = \inf_{\nu \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu}_\tau}\right].
+\]
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\[
+\boxed{v(t,x) \geq \inf_{\nu \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu}_\tau}\right]}
+\]
+
+Cette inégalité exprime que la fonction valeur au temps $t$ est au moins égale à ce qu'on peut espérer obtenir en optimisant sur $[t,\tau]$ puis en utilisant la valeur optimale à partir de $\tau$.
+\end{conclusionbox}
+
+\subsection{Question 4(d) : Inégalité DPP (borne supérieure)}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On établit l'inégalité inverse sous l'hypothèse d'existence d'une politique de feedback optimale $\phi$.
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Hypothèse :} Existence d'une application mesurable $\phi : [0,T] \times \R \to \A$ telle que pour tout temps d'arrêt $\theta$ et toute v.a. $\F_\theta$-mesurable $\xi$ :
+\[
+v(\theta, \xi) = \E\left[\left.\frac{g(X^{\theta,\xi}_T)^2}{H^{\theta,\xi,\phi(\theta,\xi)}_T} \right| \F_\theta\right] \quad \Pro\text{-p.s.}
+\]
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Construction du contrôle optimal}
+
+Pour $\nu^1 \in \A$ quelconque, définissons le contrôle :
+\[
+\nu^* := \nu^1 \mathbbm{1}_{[t,\tau)} + \phi(\tau, X^{t,x}_\tau) \mathbbm{1}_{[\tau,T]}.
+\]
+
+D'après la Question 4(a), $\nu^* \in \A$.
+
+\textbf{Étape 2 : Calcul de $J(t,x;\nu^*)$}
+
+D'après la Question 4(b) :
+\[
+J(t,x;\nu^*) = \E\left[\E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \phi(\tau, X^{t,x}_\tau)}_T} \right| \F_\tau\right] \frac{1}{H^{t,x,\nu^1}_\tau}\right].
+\]
+
+\textbf{Étape 3 : Utilisation de l'hypothèse sur $\phi$}
+
+Par hypothèse, avec $\theta = \tau$ et $\xi = X^{t,x}_\tau$ :
+\[
+\E\left[\left.\frac{g(X^{\tau, X^{t,x}_\tau}_T)^2}{H^{\tau, X^{t,x}_\tau, \phi(\tau, X^{t,x}_\tau)}_T} \right| \F_\tau\right] = v(\tau, X^{t,x}_\tau).
+\]
+
+Donc :
+\[
+J(t,x;\nu^*) = \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu^1}_\tau}\right].
+\]
+
+\textbf{Étape 4 : Majoration de $v(t,x)$}
+
+Par définition de la fonction valeur :
+\[
+v(t,x) = \inf_{\nu \in \A} J(t,x;\nu) \leq J(t,x;\nu^*) = \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu^1}_\tau}\right].
+\]
+
+Ceci étant vrai pour tout $\nu^1 \in \A$ :
+\[
+v(t,x) \leq \inf_{\nu^1 \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu^1}_\tau}\right] = \inf_{\nu \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu}_\tau}\right].
+\]
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\[
+\boxed{v(t,x) \leq \inf_{\nu \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu}_\tau}\right]}
+\]
+
+Combinée avec la Question 4(c), on obtient le \textbf{Principe de Programmation Dynamique} :
+\[
+v(t,x) = \inf_{\nu \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu}_\tau}\right].
+\]
+\end{conclusionbox}
+
+\newpage
+
+% =============================================================================
+% QUESTION 5
+% =============================================================================
+\section{Question 5 : Sous-solution de viscosité}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On montre que la fonction valeur $v$ est une \textbf{sous-solution de viscosité} de l'équation HJB. On utilise des \textbf{contrôles constants} pour obtenir l'inégalité.
+
+\textbf{Objets mathématiques :}
+\begin{itemize}
+    \item L'opérateur $L^a$ défini par :
+    \[
+    L^a\varphi(t,x) = \partial_t \varphi(t,x) - a \partial_x \varphi(t,x) + \frac{1}{2}\sigma(x)^2 \partial_{xx}\varphi(t,x) + \left(\frac{a}{\sigma(x)}\right)^2 \varphi(t,x)
+    \]
+    \item L'équation HJB : $-\inf_{a \in [-M,M]} L^a \varphi = 0$
+    \item Définition de sous-solution de viscosité
+\end{itemize}
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Définitions (Chapitre 9) :}
+\begin{itemize}
+    \item \textbf{Sous-solution de viscosité :} Une fonction semi-continue supérieurement $u$ est une sous-solution de viscosité de $F(t,x,u,Du,D^2u) = 0$ si pour tout $(t_0,x_0) \in [0,T) \times \R$ et toute fonction test $\varphi \in C^{1,2}$ telle que $(t_0,x_0)$ est un \textbf{maximum local} de $u - \varphi$ :
+    \[
+    F(t_0, x_0, u(t_0,x_0), D\varphi(t_0,x_0), D^2\varphi(t_0,x_0)) \leq 0.
+    \]
+\end{itemize}
+
+\textbf{Propositions :}
+\begin{itemize}
+    \item \textbf{Formule d'Itô :} Pour $\varphi \in C^{1,2}$ et un processus d'Itô $X$ :
+    \[
+    d\varphi(t,X_t) = \partial_t \varphi \, dt + \partial_x \varphi \, dX_t + \frac{1}{2} \partial_{xx} \varphi \, d\langle X \rangle_t.
+    \]
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Configuration du test de viscosité}
+
+Soit $(t_0, x_0) \in [0,T) \times \R$ et $\varphi \in C^{1,2}$ telle que $(t_0, x_0)$ est un \textbf{maximum local} de $v - \varphi$ avec $(v - \varphi)(t_0, x_0) = 0$.
+
+Sans perte de généralité, supposons que ce maximum est strict dans un voisinage $B_\epsilon(t_0, x_0)$.
+
+\textbf{Étape 2 : Construction du temps d'arrêt}
+
+Définissons le temps d'arrêt :
+\[
+\tau_\epsilon := \inf\{s \geq t_0 : (s, X^{t_0,x_0}_s) \notin B_\epsilon(t_0, x_0)\} \wedge T.
+\]
+
+Pour $\epsilon$ assez petit, $\tau_\epsilon > t_0$ $\Pro$-p.s.
+
+\textbf{Étape 3 : Choix d'un contrôle constant}
+
+Soit $a \in [-M, M]$ fixé. Considérons le contrôle constant $\nu \equiv a$. D'après le DPP (9) :
+\[
+v(t_0, x_0) \leq \E\left[\frac{v(\tau_\epsilon, X^{t_0,x_0}_{\tau_\epsilon})}{H^{t_0,x_0,a}_{\tau_\epsilon}}\right].
+\]
+
+\textbf{Étape 4 : Utilisation de la fonction test}
+
+Puisque $(t_0, x_0)$ est un maximum de $v - \varphi$ :
+\[
+v(\tau_\epsilon, X^{t_0,x_0}_{\tau_\epsilon}) \leq \varphi(\tau_\epsilon, X^{t_0,x_0}_{\tau_\epsilon}).
+\]
+
+Et $v(t_0, x_0) = \varphi(t_0, x_0)$. Donc :
+\[
+\varphi(t_0, x_0) \leq \E\left[\frac{\varphi(\tau_\epsilon, X^{t_0,x_0}_{\tau_\epsilon})}{H^{t_0,x_0,a}_{\tau_\epsilon}}\right].
+\]
+
+\textbf{Étape 5 : Application de la formule d'Itô}
+
+Posons $Y_s := \frac{\varphi(s, X^{t_0,x_0}_s)}{H^{t_0,x_0,a}_s}$. Par la formule d'Itô pour le quotient :
+
+\begin{align*}
+dY_s &= \frac{1}{H_s} d\varphi(s, X_s) + \varphi(s, X_s) \, d\left(\frac{1}{H_s}\right) + d\langle \varphi, 1/H \rangle_s.
+\end{align*}
+
+Pour $\varphi(s, X_s)$ :
+\[
+d\varphi = \left(\partial_t \varphi + \frac{1}{2}\sigma(X_s)^2 \partial_{xx}\varphi\right) ds + \partial_x \varphi \cdot \sigma(X_s) \, dW_s.
+\]
+
+Pour $1/H_s$ : Puisque $dH_s = \frac{a}{\sigma(X_s)} H_s \, dW_s$, on a par Itô :
+\[
+d\left(\frac{1}{H_s}\right) = -\frac{a}{\sigma(X_s) H_s} dW_s + \frac{a^2}{\sigma(X_s)^2 H_s} ds.
+\]
+
+La covariation :
+\[
+d\langle \varphi, 1/H \rangle_s = -\frac{a}{\sigma(X_s) H_s} \partial_x \varphi \cdot \sigma(X_s) \, ds = -\frac{a \partial_x \varphi}{H_s} ds.
+\]
+
+En combinant :
+\begin{align*}
+dY_s &= \frac{1}{H_s}\left[\partial_t \varphi + \frac{1}{2}\sigma^2 \partial_{xx}\varphi - a \partial_x \varphi + \frac{a^2}{\sigma^2}\varphi\right] ds + (\text{terme de martingale}) \\
+&= \frac{L^a \varphi(s, X_s)}{H_s} ds + dM_s,
+\end{align*}
+où $M$ est une martingale locale.
+
+\textbf{Étape 6 : Localisation et espérance}
+
+On peut montrer que $M$ est une vraie martingale (par les mêmes arguments de bornitude). Donc :
+\[
+\E[Y_{\tau_\epsilon}] - Y_{t_0} = \E\left[\int_{t_0}^{\tau_\epsilon} \frac{L^a \varphi(s, X^{t_0,x_0}_s)}{H^{t_0,x_0,a}_s} ds\right].
+\]
+
+Avec $Y_{t_0} = \varphi(t_0, x_0)$ :
+\[
+\E\left[\frac{\varphi(\tau_\epsilon, X^{t_0,x_0}_{\tau_\epsilon})}{H^{t_0,x_0,a}_{\tau_\epsilon}}\right] - \varphi(t_0, x_0) = \E\left[\int_{t_0}^{\tau_\epsilon} \frac{L^a \varphi(s, X^{t_0,x_0}_s)}{H^{t_0,x_0,a}_s} ds\right].
+\]
+
+\textbf{Étape 7 : Inégalité de sous-solution}
+
+De l'inégalité $\varphi(t_0, x_0) \leq \E\left[\frac{\varphi(\tau_\epsilon, X_{\tau_\epsilon})}{H_{\tau_\epsilon}}\right]$, on obtient :
+\[
+0 \leq \E\left[\int_{t_0}^{\tau_\epsilon} \frac{L^a \varphi(s, X_s)}{H_s} ds\right].
+\]
+
+En divisant par $\E[\tau_\epsilon - t_0]$ et en faisant $\epsilon \to 0$ :
+\[
+0 \leq L^a \varphi(t_0, x_0) \quad \text{pour tout } a \in [-M, M].
+\]
+
+Donc :
+\[
+-\inf_{a \in [-M,M]} L^a \varphi(t_0, x_0) \leq 0.
+\]
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+La fonction $v$ est une \textbf{sous-solution de viscosité} de l'équation :
+\[
+\boxed{-\inf_{a \in [-M,M]} L^a \varphi = 0}
+\]
+
+\textit{Remarque :} L'utilisation de contrôles constants simplifie le calcul et permet d'obtenir l'inégalité pour chaque $a$, puis de prendre l'infimum.
+\end{conclusionbox}
+
+\newpage
+
+% =============================================================================
+% QUESTION 6
+% =============================================================================
+\section{Question 6 : Sur-solution de viscosité}
+
+\subsection{Question 6(a) : Contradiction avec le DPP}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On suppose par l'absurde que l'inégalité de sur-solution est strictement violée et on montre que cela contredit le DPP.
+
+\textbf{Objets mathématiques :}
+\begin{itemize}
+    \item Minimum local strict de $v - \varphi$
+    \item Inégalité stricte : $-\inf_{a \in [-M,M]} L^a \varphi(t_0, x_0) < 0$
+\end{itemize}
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Définition (Chapitre 9) :}
+\begin{itemize}
+    \item \textbf{Sur-solution de viscosité :} Une fonction semi-continue inférieurement $u$ est une sur-solution de viscosité de $F = 0$ si pour tout $(t_0,x_0)$ et toute fonction test $\varphi$ telle que $(t_0,x_0)$ est un \textbf{minimum local} de $u - \varphi$ :
+    \[
+    F(t_0, x_0, u(t_0,x_0), D\varphi(t_0,x_0), D^2\varphi(t_0,x_0)) \geq 0.
+    \]
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+Soit $(t_0, x_0) \in [0,T) \times \R$ et $\varphi \in C^{1,2}$ telle que $(t_0, x_0)$ est un \textbf{minimum local strict} de $v - \varphi$ avec $(v - \varphi)(t_0, x_0) = 0$.
+
+\textbf{Hypothèse par l'absurde :} Supposons que 
+\[
+-\inf_{a \in [-M,M]} L^a \varphi(t_0, x_0) < 0,
+\]
+i.e., 
+\[
+\inf_{a \in [-M,M]} L^a \varphi(t_0, x_0) > 0.
+\]
+
+\textbf{Étape 1 : Existence de $\eta > 0$}
+
+Par continuité de $L^a \varphi$ en $(t,x)$ et compacité de $[-M,M]$, il existe $\epsilon > 0$ et $\eta > 0$ tels que :
+\[
+L^a \varphi(s, y) \geq \eta > 0 \quad \text{pour tout } (s,y) \in B_\epsilon(t_0, x_0), \, a \in [-M, M].
+\]
+
+\textbf{Étape 2 : Construction du temps d'arrêt}
+
+Soit $\tau_\epsilon := \inf\{s \geq t_0 : (s, X^{t_0,x_0}_s) \notin B_\epsilon(t_0, x_0)\} \wedge T$.
+
+Puisque $(t_0, x_0)$ est un minimum strict de $v - \varphi$ dans $\overline{B_\epsilon}$, il existe $\delta > 0$ tel que :
+\[
+(v - \varphi)(s, y) \geq \delta > 0 \quad \text{pour tout } (s,y) \in \partial B_\epsilon \cap ([t_0, T] \times \R).
+\]
+
+\textbf{Étape 3 : Application du DPP}
+
+Par le DPP (9), pour tout $\nu \in \A$ :
+\[
+v(t_0, x_0) = \inf_{\nu \in \A} \E\left[\frac{v(\tau_\epsilon, X^{t_0,x_0}_{\tau_\epsilon})}{H^{t_0,x_0,\nu}_{\tau_\epsilon}}\right].
+\]
+
+Puisque $v - \varphi \geq 0$ au bord (avec égalité seulement en $(t_0, x_0)$) et $(t_0, x_0)$ est minimum strict :
+\[
+v(\tau_\epsilon, X_{\tau_\epsilon}) \geq \varphi(\tau_\epsilon, X_{\tau_\epsilon}).
+\]
+
+Donc :
+\[
+v(t_0, x_0) \geq \inf_{\nu \in \A} \E\left[\frac{\varphi(\tau_\epsilon, X_{\tau_\epsilon})}{H_{\tau_\epsilon}}\right].
+\]
+
+\textbf{Étape 4 : Calcul avec Itô}
+
+Comme dans la Question 5, pour tout contrôle $\nu$ :
+\[
+\E\left[\frac{\varphi(\tau_\epsilon, X_{\tau_\epsilon})}{H_{\tau_\epsilon}}\right] = \varphi(t_0, x_0) + \E\left[\int_{t_0}^{\tau_\epsilon} \frac{L^{\nu_s} \varphi(s, X_s)}{H_s} ds\right].
+\]
+
+Puisque $L^{\nu_s} \varphi \geq \eta > 0$ dans $B_\epsilon$ :
+\[
+\E\left[\frac{\varphi(\tau_\epsilon, X_{\tau_\epsilon})}{H_{\tau_\epsilon}}\right] \geq \varphi(t_0, x_0) + \eta \E\left[\int_{t_0}^{\tau_\epsilon} \frac{1}{H_s} ds\right].
+\]
+
+On a $H_s \leq C$ uniformément (par les bornes sur $\nu/\sigma$), donc $1/H_s \geq 1/C > 0$ et :
+\[
+\E\left[\frac{\varphi(\tau_\epsilon, X_{\tau_\epsilon})}{H_{\tau_\epsilon}}\right] > \varphi(t_0, x_0) = v(t_0, x_0).
+\]
+
+\textbf{Étape 5 : Contradiction}
+
+On obtient :
+\[
+v(t_0, x_0) \geq \inf_{\nu} \E\left[\frac{\varphi(\tau_\epsilon, X_{\tau_\epsilon})}{H_{\tau_\epsilon}}\right] > v(t_0, x_0),
+\]
+ce qui est une \textbf{contradiction}.
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+L'hypothèse $-\inf_{a \in [-M,M]} L^a \varphi(t_0, x_0) < 0$ conduit à une contradiction avec le DPP.
+
+Donc nécessairement :
+\[
+\boxed{-\inf_{a \in [-M,M]} L^a \varphi(t_0, x_0) \geq 0}
+\]
+\end{conclusionbox}
+
+\subsection{Question 6(b) : $v$ est une sur-solution}
+
+\begin{conclusionbox}[(d) Conclusion]
+D'après la Question 6(a), pour tout $(t_0, x_0) \in [0,T) \times \R$ et toute fonction test $\varphi \in C^{1,2}$ telle que $(t_0, x_0)$ est un minimum local strict de $v - \varphi$ avec $(v - \varphi)(t_0, x_0) = 0$ :
+\[
+-\inf_{a \in [-M,M]} L^a \varphi(t_0, x_0) \geq 0.
+\]
+
+Par définition (Chapitre 9), ceci signifie que $v$ est une \textbf{sur-solution de viscosité} de l'équation :
+\[
+-\inf_{a \in [-M,M]} L^a \varphi = 0.
+\]
+
+\textbf{Conclusion finale pour les Questions 5-6 :}
+
+$v$ est à la fois sous-solution et sur-solution de viscosité, donc $v$ est une \textbf{solution de viscosité} de l'équation HJB :
+\[
+\boxed{-\inf_{a \in [-M,M]} L^a v = 0 \quad \text{dans } [0,T) \times \R}
+\]
+\end{conclusionbox}
+
+\newpage
+
+% =============================================================================
+% QUESTION 7
+% =============================================================================
+\section{Question 7 : Condition terminale}
+
+\subsection{Question 7(a) : Borne inférieure}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On établit le comportement limite de $v$ quand $t \to T^-$ : le $\liminf$ de $v$ est minoré par $g(x)^2$.
+\end{analysebox}
+
+\begin{outilsbox}[(b) Outils du cours utilisés]
+\textbf{Résultats utilisés :}
+\begin{itemize}
+    \item Relation (8) : $v(t,x) = w(t,x) + m(t,x)^2$
+    \item $w(t,x) = \inf_\nu \Var^\nu(\cdot) \geq 0$
+    \item Continuité de $g$ et de $(t,x) \mapsto \E[g(X^{t,x}_T)]$
+\end{itemize}
+\end{outilsbox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Utilisation de la relation (8)}
+
+D'après la Question 2 :
+\[
+v(t,x) = w(t,x) + m(t,x)^2.
+\]
+
+\textbf{Étape 2 : Minoration par $m(t,x)^2$}
+
+Puisque $w(t,x) = \inf_\nu \Var^\nu(\cdot) \geq 0$ (la variance est toujours positive) :
+\[
+v(t,x) \geq m(t,x)^2.
+\]
+
+\textbf{Étape 3 : Limite de $m(t,x)$ quand $t \to T$}
+
+Pour $(t_0, x_0) \to (T^-, x)$, on a $X^{t_0,x_0}_T \to x$ en probabilité (et même p.s.) car :
+\[
+X^{t_0,x_0}_T = x_0 + \int_{t_0}^T \sigma(X^{t_0,x_0}_r) \, dW_r.
+\]
+
+L'intégrale stochastique converge vers 0 quand $t_0 \to T$ (en norme $L^2$ car $\E[\int_{t_0}^T \sigma^2 dr] \leq \|\sigma\|_\infty^2 (T - t_0) \to 0$).
+
+Par continuité de $g$ et le théorème de convergence dominée (car $g$ est bornée) :
+\[
+\lim_{(t_0,x_0) \to (T^-,x)} m(t_0, x_0) = \lim_{(t_0,x_0) \to (T^-,x)} \E[g(X^{t_0,x_0}_T)] = g(x).
+\]
+
+\textbf{Étape 4 : Conclusion}
+
+Par conséquent :
+\[
+\liminf_{(t_0,x_0) \to (T^-,x)} v(t_0, x_0) \geq \liminf_{(t_0,x_0) \to (T^-,x)} m(t_0, x_0)^2 = g(x)^2.
+\]
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\[
+\boxed{\liminf_{(t_0,x_0) \to (T^-,x)} v(t_0, x_0) \geq g(x)^2}
+\]
+\end{conclusionbox}
+
+\subsection{Question 7(b) : Borne supérieure}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On établit une majoration de $v(t,x)$ en considérant le contrôle $\nu \equiv 0$.
+\end{analysebox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Choix du contrôle $\nu \equiv 0$}
+
+Le contrôle constant $\nu \equiv 0$ appartient à $\A$ (car $0 \in [-M, M]$).
+
+\textbf{Étape 2 : Calcul de $H^{t,x,0}$}
+
+Pour $\nu \equiv 0$ :
+\[
+H^{t,x,0}_s = 1 + \int_t^s \frac{0}{\sigma(X^{t,x}_r)} H^{t,x,0}_r \, dW_r = 1.
+\]
+
+Donc $H^{t,x,0}_T = 1$.
+
+\textbf{Étape 3 : Majoration de $v$}
+
+Par définition de l'infimum :
+\[
+v(t,x) = \inf_{\nu \in \A} J(t,x;\nu) \leq J(t,x; 0) = \E\left[\frac{g(X^{t,x}_T)^2}{H^{t,x,0}_T}\right] = \E[g(X^{t,x}_T)^2].
+\]
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\[
+\boxed{v(t,x) \leq \E[g(X^{t,x}_T)^2]}
+\]
+\end{conclusionbox}
+
+\subsection{Question 7(c) : Condition terminale exacte}
+
+\begin{analysebox}[(a) Analyse du problème]
+\textbf{Nature du problème :} On combine les bornes pour obtenir la condition terminale $v(T,x) = g(x)^2$.
+\end{analysebox}
+
+\begin{resolutionbox}[(c) Résolution détaillée]
+
+\textbf{Étape 1 : Limite de la borne supérieure}
+
+D'après 7(b) :
+\[
+v(t,x) \leq \E[g(X^{t,x}_T)^2].
+\]
+
+Par le même argument qu'en 7(a) (convergence $X^{t_0,x_0}_T \to x$ et convergence dominée) :
+\[
+\lim_{(t_0,x_0) \to (T^-,x)} \E[g(X^{t_0,x_0}_T)^2] = g(x)^2.
+\]
+
+Donc :
+\[
+\limsup_{(t_0,x_0) \to (T^-,x)} v(t_0, x_0) \leq g(x)^2.
+\]
+
+\textbf{Étape 2 : Combinaison des bornes}
+
+D'après 7(a) :
+\[
+\liminf_{(t_0,x_0) \to (T^-,x)} v(t_0, x_0) \geq g(x)^2.
+\]
+
+En combinant :
+\[
+g(x)^2 \leq \liminf v \leq \limsup v \leq g(x)^2.
+\]
+
+\textbf{Étape 3 : Conclusion}
+
+Par encadrement, la limite existe et :
+\[
+\lim_{(t_0,x_0) \to (T^-,x)} v(t_0, x_0) = g(x)^2.
+\]
+
+On définit naturellement $v(T,x) = g(x)^2$ pour obtenir la continuité en $T$.
+\end{resolutionbox}
+
+\begin{conclusionbox}[(d) Conclusion]
+\[
+\boxed{\lim_{(t_0,x_0) \to (T^-,x)} v(t_0, x_0) = v(T,x) = g(x)^2}
+\]
+
+La fonction valeur $v$ est donc solution de viscosité de l'équation HJB :
+\[
+\begin{cases}
+-\inf_{a \in [-M,M]} L^a v = 0 & \text{dans } [0,T) \times \R \\
+v(T,x) = g(x)^2 & \text{sur } \{T\} \times \R
+\end{cases}
+\]
+\end{conclusionbox}
+
+\newpage
+
+% =============================================================================
+% FICHE RÉCAPITULATIVE EXAMEN
+% =============================================================================
+\section*{FICHE RÉCAPITULATIVE EXAMEN}
+\addcontentsline{toc}{section}{FICHE RÉCAPITULATIVE EXAMEN}
+
+\begin{fichebox}[1. Astuces d'examen]
+
+\textbf{Transformations classiques :}
+\begin{itemize}
+    \item \textbf{Minimisation de variance $\to$ Minimisation de moment d'ordre 2} : Quand l'espérance est constante (ne dépend pas du contrôle), minimiser $\Var(Y) = \E[Y^2] - \E[Y]^2$ revient à minimiser $\E[Y^2]$.
+    
+    \item \textbf{Changement de mesure} : Pour passer de $\E^\nu[\cdot]$ à $\E[\cdot]$, utiliser $\E^\nu[Y] = \E[Y \cdot \frac{d\Pro^\nu}{d\Pro}]$.
+    
+    \item \textbf{Simplification par changement de numéraire} : $\E^\nu\left[\frac{g^2}{H^2}\right] = \E\left[\frac{g^2}{H}\right]$ (le $H$ au numérateur de la densité simplifie un $H$ au dénominateur).
+\end{itemize}
+
+\textbf{Méthodes types :}
+\begin{itemize}
+    \item \textbf{Pour montrer qu'une exponentielle stochastique est une vraie martingale} : Vérifier le critère de Novikov $\E[\exp(\frac{1}{2}\int \theta_s^2 ds)] < \infty$.
+    
+    \item \textbf{Pour établir le DPP} : Décomposer le contrôle en $\nu^1$ sur $[t,\tau)$ et $\nu^2$ sur $[\tau,T]$, utiliser la propriété de flux.
+    
+    \item \textbf{Pour les solutions de viscosité} :
+    \begin{itemize}
+        \item Sous-solution : prendre un maximum de $v - \varphi$, utiliser des contrôles constants
+        \item Sur-solution : prendre un minimum strict de $v - \varphi$, procéder par contradiction
+    \end{itemize}
+    
+    \item \textbf{Pour la condition terminale} : Utiliser que $X^{t,x}_T \to x$ quand $t \to T$ et la convergence dominée.
+\end{itemize}
+
+\textbf{Pièges fréquents :}
+\begin{itemize}
+    \item Ne pas confondre $\E$ et $\E^\nu$ !
+    \item Vérifier que les martingales locales sont de vraies martingales (critère de Novikov)
+    \item Pour les solutions de viscosité : maximum pour sous-solution, minimum pour sur-solution
+    \item La propriété de flux nécessite que les coefficients soient Lipschitz
+\end{itemize}
+\end{fichebox}
+
+\begin{fichebox}[2. Définitions clés utilisées]
+
+\textbf{Chapitre 6 :}
+\begin{itemize}
+    \item \textbf{Processus progressivement mesurable} : $\nu|_{[0,s] \times \Omega}$ est $\mathcal{B}([0,s]) \otimes \F_s$-mesurable pour tout $s$.
+    
+    \item \textbf{Exponentielle de Doléans-Dade} : $\mathcal{E}(M)_t = \exp(M_t - \frac{1}{2}\langle M \rangle_t)$ pour une martingale locale $M$.
+    
+    \item \textbf{Mesures équivalentes} : $\Pro \sim \Q$ si elles ont les mêmes ensembles négligeables.
+    
+    \item \textbf{Propriété de flux} : $X^{t,x}_s = X^{\tau, X^{t,x}_\tau}_s$ pour $s \geq \tau$.
+\end{itemize}
+
+\textbf{Chapitre 7 :}
+\begin{itemize}
+    \item \textbf{Contrôle admissible} : $\nu \in \A$ si $\nu$ prog. mes., $\nu_s \in [-M,M]$.
+    
+    \item \textbf{Fonction valeur} : $v(t,x) = \inf_{\nu \in \A} J(t,x;\nu)$.
+    
+    \item \textbf{Principe de Programmation Dynamique} :
+    \[
+    v(t,x) = \inf_{\nu \in \A} \E\left[\frac{v(\tau, X^{t,x}_\tau)}{H^{t,x,\nu}_\tau}\right].
+    \]
+    
+    \item \textbf{Équation HJB} : $-\inf_{a \in [-M,M]} L^a v = 0$ où
+    \[
+    L^a v = \partial_t v - a \partial_x v + \frac{1}{2}\sigma^2 \partial_{xx} v + \frac{a^2}{\sigma^2} v.
+    \]
+\end{itemize}
+
+\textbf{Chapitre 9 :}
+\begin{itemize}
+    \item \textbf{Sous-solution de viscosité} : Pour tout max local de $v - \varphi$ avec contact, $F(\ldots, D\varphi, D^2\varphi) \leq 0$.
+    
+    \item \textbf{Sur-solution de viscosité} : Pour tout min local de $v - \varphi$ avec contact, $F(\ldots, D\varphi, D^2\varphi) \geq 0$.
+\end{itemize}
+\end{fichebox}
+
+\begin{fichebox}[3. Propositions et Théorèmes utilisés]
+
+\textbf{Existence et unicité des EDS (Chapitre 6) :}
+\begin{itemize}
+    \item Si $\sigma$ est Lipschitz, l'EDS $dX_s = \sigma(X_s) dW_s$ admet une unique solution forte.
+\end{itemize}
+
+\textbf{Critère de Novikov :}
+\begin{itemize}
+    \item Si $\E[\exp(\frac{1}{2}\int_0^T \theta_s^2 ds)] < \infty$, alors $\mathcal{E}(\int_0^\cdot \theta_s dW_s)$ est une vraie martingale.
+\end{itemize}
+
+\textbf{Formule d'Itô :}
+\begin{itemize}
+    \item Pour $\varphi \in C^{1,2}$ : $d\varphi(t,X_t) = (\partial_t \varphi + \frac{1}{2}\sigma^2 \partial_{xx}\varphi) dt + \partial_x \varphi \cdot \sigma dW_t$.
+\end{itemize}
+
+\textbf{Changement de mesure :}
+\begin{itemize}
+    \item Si $\frac{d\Q}{d\Pro} = Z$, alors $\E^\Q[Y] = \E[YZ]$.
+\end{itemize}
+
+\textbf{Propriété de Markov forte (Chapitre 6) :}
+\begin{itemize}
+    \item Pour un temps d'arrêt $\tau$, conditionnellement à $\F_\tau$, le futur ne dépend que de $X_\tau$.
+\end{itemize}
+\end{fichebox}
+
+\begin{fichebox}[4. Schémas mentaux]
+
+\textbf{Si on me donne...} $\to$ \textbf{Je pense à...}
+
+\begin{itemize}
+    \item \textbf{EDS avec $\frac{\nu}{\sigma}H \, dW$} $\to$ Exponentielle de Doléans-Dade, critère de Novikov
+    
+    \item \textbf{Densité $H_T$ pour changer de mesure} $\to$ $\E^\Q[\cdot] = \E[\cdot \, H_T]$, théorème de Girsanov
+    
+    \item \textbf{Minimisation de variance} $\to$ $\Var = \E[X^2] - \E[X]^2$, minimiser $\E[X^2]$ si $\E[X]$ constant
+    
+    \item \textbf{Contrôle admissible $\nu \in \A$} $\to$ Progressivement mesurable, borné
+    
+    \item \textbf{Concaténation de contrôles} $\to$ Vérifier mesurabilité progressive de $\mathbbm{1}_{[t,\tau)}$
+    
+    \item \textbf{DPP à établir} $\to$ Décomposer sur $[t,\tau)$ et $[\tau,T]$, propriété de flux, Markov
+    
+    \item \textbf{Sous-solution de viscosité} $\to$ Maximum de $v - \varphi$, inégalité $\leq 0$
+    
+    \item \textbf{Sur-solution de viscosité} $\to$ Minimum de $v - \varphi$, inégalité $\geq 0$, contradiction avec DPP
+    
+    \item \textbf{Condition terminale} $\to$ $X^{t,x}_T \to x$ quand $t \to T$, convergence dominée
+    
+    \item \textbf{Contrôle $\nu = 0$} $\to$ $H \equiv 1$, borne supérieure simple
+    
+    \item \textbf{Opérateur $L^a$} $\to$ Générateur de la diffusion + terme de contrôle
+    
+    \item \textbf{Formule d'Itô pour $\varphi/H$} $\to$ Itô pour le produit/quotient, covariation
+\end{itemize}
+\end{fichebox}
+
+\vspace{1cm}
+
+\begin{center}
+\fbox{\parbox{0.8\textwidth}{
+\centering
+\textbf{Récapitulatif global}
+
+Ce problème illustre l'application complète de la théorie du contrôle stochastique :
+\begin{enumerate}
+    \item Reformulation d'un problème de variance en problème de contrôle
+    \item Établissement du Principe de Programmation Dynamique
+    \item Dérivation de l'équation HJB
+    \item Caractérisation de la fonction valeur comme solution de viscosité
+\end{enumerate}
+}}
+\end{center}
+
+\end{document}
