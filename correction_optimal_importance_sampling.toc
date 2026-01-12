@@ -1,0 +1,19 @@
+\babel@toc {french}{}\relax 
+\contentsline {section}{Rappel de l'Énoncé et Notations}{2}{Doc-Start}%
+\contentsline {section}{\numberline {1}Question 1 : Équivalence des mesures et représentation}{3}{section.1}%
+\contentsline {section}{\numberline {2}Question 2 : Reformulation du problème de variance}{6}{section.2}%
+\contentsline {section}{\numberline {3}Question 3 : Changement de mesure dans la fonctionnelle coût}{8}{section.3}%
+\contentsline {section}{\numberline {4}Question 4 : Principe de Programmation Dynamique}{10}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Question 4(a) : Stabilité de l'ensemble des contrôles}{10}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Question 4(b) : Formule de décomposition}{11}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Question 4(c) : Inégalité DPP (borne inférieure)}{12}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Question 4(d) : Inégalité DPP (borne supérieure)}{14}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Question 5 : Sous-solution de viscosité}{16}{section.5}%
+\contentsline {section}{\numberline {6}Question 6 : Sur-solution de viscosité}{19}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Question 6(a) : Contradiction avec le DPP}{19}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Question 6(b) : $v$ est une sur-solution}{20}{subsection.6.2}%
+\contentsline {section}{\numberline {7}Question 7 : Condition terminale}{21}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Question 7(a) : Borne inférieure}{21}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Question 7(b) : Borne supérieure}{22}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Question 7(c) : Condition terminale exacte}{22}{subsection.7.3}%
+\contentsline {section}{FICHE RÉCAPITULATIVE EXAMEN}{24}{subsection.7.3}%
